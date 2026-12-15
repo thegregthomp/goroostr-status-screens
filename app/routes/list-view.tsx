@@ -10,6 +10,8 @@ import indexOf from "lodash/indexOf";
 import { useInterval } from "usehooks-ts";
 import { DateTime } from "luxon";
 import { OrderAgePill } from "~/components/OrderAgePill";
+import { DueBadge } from "~/components/DueBadge";
+import { groupDueDate, shopToday, sortByDue } from "~/lib/due-date";
 import { shipCutoffCountdown } from "~/lib/ship-cutoff";
 
 export function links() {
@@ -52,6 +54,19 @@ export default function ListView() {
   
   // Dropdown state
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  // KAN-1127: Bulk, trade-in and ARC cards sort by internal due date (undated last, never hidden).
+  // "newest" keeps the old order. Remembered per browser.
+  const [sortMode, setSortMode] = useState<"due" | "newest">("due");
+  useEffect(() => {
+    const saved = window.localStorage.getItem("status_list_sort");
+    if (saved === "newest" || saved === "due") setSortMode(saved);
+  }, []);
+  const toggleSortMode = () => {
+    const next = sortMode === "due" ? "newest" : "due";
+    setSortMode(next);
+    window.localStorage.setItem("status_list_sort", next);
+  };
   
   // Navigation loading state
   const [isNavigating, setIsNavigating] = useState(false);
@@ -431,6 +446,9 @@ export default function ListView() {
     setVisibleStatuses(newState);
   };
 
+  // KAN-1127: the shop's date; currentTime ticks, so badges flip at local midnight.
+  const today = shopToday(currentTime);
+
   // Group orders by status and type
   const statusOrder = ['OD', 'DL', 'IP', 'IR', 'PN', 'PY'];
   const ordersByStatus = statusOrder
@@ -493,9 +511,9 @@ export default function ListView() {
       return {
         ...status,
         regularOrders,
-        bulkGroups,
+        bulkGroups: sortMode === "due" ? sortByDue(bulkGroups, (g) => groupDueDate(g.orders)) : bulkGroups,
         customGroups,
-        itadGroups,
+        itadGroups: sortMode === "due" ? sortByDue(itadGroups, (g) => groupDueDate(g.orders)) : itadGroups,
         totalOrders: statusOrders.length
       };
     })
@@ -580,6 +598,18 @@ export default function ListView() {
             </div>
           </div>
           
+          {/* KAN-1127: due-date sort for Bulk, trade-in and ARC cards */}
+          <div className="flex justify-end mb-2">
+            <button
+              type="button"
+              onClick={toggleSortMode}
+              className="px-3 py-1 rounded-full border-2 border-gr-black bg-white text-xs font-bold text-gr-black hover:bg-gr-beige-light"
+              title="Bulk, trade-in and ARC cards: due date first (undated last) or newest first"
+            >
+              Sort: {sortMode === "due" ? "Due date" : "Newest"}
+            </button>
+          </div>
+
           {/* Status Sections */}
           <div className="space-y-6">
             {ordersByStatus.map((status) => {
@@ -660,6 +690,7 @@ export default function ListView() {
                                   <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${isTradeIn ? 'bg-rose-100 text-rose-800' : 'bg-purple-100 text-purple-800'}`}>
                                     B#{orderDetails.id}
                                   </span>
+                                  <DueBadge date={order.due_date} today={today} />
                                   {/* Order age — how long ago it actually came in. Separate from the
                                       days-in-status badge below, which resets on every status change. */}
                                   <OrderAgePill createdAt={order.created_at} />
@@ -725,6 +756,7 @@ export default function ListView() {
                                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${isTradeIn ? 'bg-rose-200 text-rose-800' : 'bg-purple-200 text-purple-800'}`}>
                                   {isTradeIn ? 'Trade-In' : 'Bulk'}
                                 </span>
+                                <DueBadge date={groupDueDate(group.orders)} today={today} />
                               </div>
                               <p className="text-xs text-gray-700 font-medium mb-0.5 truncate">{customerName}</p>
                               <div className="text-xs text-gray-600">
@@ -868,6 +900,7 @@ export default function ListView() {
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
                                     ITAD
                                   </span>
+                                  <DueBadge date={order.due_date} today={today} />
                                   {/* Order age — how long ago it actually came in. Separate from the
                                       days-in-status badge below, which resets on every status change. */}
                                   <OrderAgePill createdAt={order.created_at} />
@@ -906,6 +939,7 @@ export default function ListView() {
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-teal-200 text-teal-800">
                                   ITAD
                                 </span>
+                                <DueBadge date={groupDueDate(group.orders)} today={today} />
                               </div>
                               <p className="text-xs text-gray-700 font-medium mb-0.5 truncate">{lotLabel}</p>
                               <div className="text-xs text-gray-600">
