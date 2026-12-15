@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import CarrierTags from "./CarrierTags";
 import useResize from "hooks/useResize";
 import { DateTime } from "luxon";
 import { animated, useSpring } from "@react-spring/web";
@@ -95,6 +96,7 @@ export default function StatusSection({
       const orderSummary = {
         order_id: groupedOrder.order_id,
         order: groupedOrder.orders[0].bulk_order,
+        carriers: groupedOrder.orders[0].carriers,
         count: `${groupedOrder.orders.length}/${totalBulkOrders.length}`,
       };
 
@@ -148,6 +150,7 @@ export default function StatusSection({
       const orderSummary = {
         order_id: groupedOrder.order_id,
         order: groupedOrder.orders[0].custom,
+        carriers: groupedOrder.orders[0].carriers,
         count: `${groupedOrder.orders.length}/${totalCustomOrders.length}`,
       };
 
@@ -452,6 +455,7 @@ export default function StatusSection({
                         >
                           {orderSummary.order_id}
                         </span>{" "}
+                        <CarrierTags carriers={orderSummary.carriers} />
                         &#x2022;{" "}
                         <span className="font-bold">
                           {partnerName ? (
@@ -493,6 +497,7 @@ export default function StatusSection({
                         >
                           {orderSummary.order_id}
                         </span>{" "}
+                        <CarrierTags carriers={orderSummary.carriers} />
                         &#x2022;{" "}
                         <span className="font-bold">
                           {orderSummary.order.company ? (
@@ -685,6 +690,7 @@ export default function StatusSection({
                               ? `${order.itad_lot?.arc_pu || `Lot ${order.itad_lot_id}`} - ${order.id}`
                               : order.id}
                           </span>{" "}
+                          <CarrierTags carriers={order.carriers} />
                           &#x2022;{" "}
                           <span className="text-sm font-medium">{orderString}</span>
                           <br />
