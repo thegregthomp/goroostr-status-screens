@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from "react";
 import useResize from "hooks/useResize";
 import { DateTime } from "luxon";
 import { animated, useSpring } from "@react-spring/web";
+import { DueBadge } from "~/components/DueBadge";
+import { groupDueDate, sortByDue } from "~/lib/due-date";
 
 export default function StatusSection({
   orders,
@@ -96,11 +98,14 @@ export default function StatusSection({
         order_id: groupedOrder.order_id,
         order: groupedOrder.orders[0].bulk_order,
         count: `${groupedOrder.orders.length}/${totalBulkOrders.length}`,
+        // KAN-1127: the order's internal due date (Delivered + 5 business days).
+        due: groupDueDate(totalBulkOrders),
       };
 
       bulkOrderSummaries.push(orderSummary);
     });
-    setBulkOrdersSummary(bulkOrderSummaries);
+    // KAN-1127: due first (undated last, never hidden).
+    setBulkOrdersSummary(sortByDue(bulkOrderSummaries, (summary) => summary.due));
   };
 
   const groupCustomOrders = (orders) => {
@@ -198,9 +203,12 @@ export default function StatusSection({
         itad_lot_id: groupedOrder.itad_lot_id,
         lot: groupedOrder.orders[0].itad_lot,
         count: `${groupedOrder.orders.length}/${totalItad.length}`,
+        // KAN-1127: the ARC job's existing internal due date (KAN-440).
+        due: groupDueDate(totalItad),
       });
     });
-    setItadOrdersSummary(itadOrderSummaries);
+    // KAN-1127: due first (undated last, never hidden).
+    setItadOrdersSummary(sortByDue(itadOrderSummaries, (summary) => summary.due));
   };
 
   useEffect(() => {
@@ -465,6 +473,7 @@ export default function StatusSection({
                             </>
                           )}
                         </span>
+                        <DueBadge date={orderSummary.due} className="ml-1" />
                       </div>
                       <span className={`inline-flex items-center whitespace-nowrap rounded-full ${isTradeIn ? "bg-rose-300" : "bg-purple-300"} px-2.5 py-0.5 text-xs font-medium text-black`}>
                         {orderSummary.count}
@@ -532,6 +541,7 @@ export default function StatusSection({
                         </span>{" "}
                         &#x2022;{" "}
                         <span className="font-bold">ITAD</span>
+                        <DueBadge date={orderSummary.due} className="ml-1" />
                       </div>
                       <span className="inline-flex items-center whitespace-nowrap rounded-full bg-teal-300 px-2.5 py-0.5 text-xs font-medium text-black">
                         {orderSummary.count}
@@ -687,6 +697,7 @@ export default function StatusSection({
                           </span>{" "}
                           &#x2022;{" "}
                           <span className="text-sm font-medium">{orderString}</span>
+                          <DueBadge date={order.due_date} className="ml-1" />
                           <br />
                         </div>
                         <span>
