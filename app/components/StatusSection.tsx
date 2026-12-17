@@ -4,7 +4,7 @@ import useResize from "hooks/useResize";
 import { DateTime } from "luxon";
 import { animated, useSpring } from "@react-spring/web";
 import { DueBadge } from "~/components/DueBadge";
-import { groupDueDate, sortByDue } from "~/lib/due-date";
+import { groupDueRow, sortByDue, sortSectionRows } from "~/lib/due-date";
 
 export default function StatusSection({
   orders,
@@ -100,14 +100,14 @@ export default function StatusSection({
         order: groupedOrder.orders[0].bulk_order,
         carriers: groupedOrder.orders[0].carriers,
         count: `${groupedOrder.orders.length}/${totalBulkOrders.length}`,
-        // KAN-1127: the order's internal due date (Delivered + 5 business days).
-        due: groupDueDate(totalBulkOrders),
+        // KAN-1127: the order's internal deadline (quantity tier on receipt, or set by a manager).
+        due: groupDueRow(totalBulkOrders),
       };
 
       bulkOrderSummaries.push(orderSummary);
     });
     // KAN-1127: due first (undated last, never hidden).
-    setBulkOrdersSummary(sortByDue(bulkOrderSummaries, (summary) => summary.due));
+    setBulkOrdersSummary(sortByDue(bulkOrderSummaries, (summary) => summary.due?.due_date ?? null));
   };
 
   const groupCustomOrders = (orders) => {
@@ -207,11 +207,11 @@ export default function StatusSection({
         lot: groupedOrder.orders[0].itad_lot,
         count: `${groupedOrder.orders.length}/${totalItad.length}`,
         // KAN-1127: the ARC job's existing internal due date (KAN-440).
-        due: groupDueDate(totalItad),
+        due: groupDueRow(totalItad),
       });
     });
     // KAN-1127: due first (undated last, never hidden).
-    setItadOrdersSummary(sortByDue(itadOrderSummaries, (summary) => summary.due));
+    setItadOrdersSummary(sortByDue(itadOrderSummaries, (summary) => summary.due?.due_date ?? null));
   };
 
   useEffect(() => {
@@ -360,25 +360,13 @@ export default function StatusSection({
     return () => clearInterval(interval);
   }, [api, isLargerThanContainer, isUserScrolling]);
 
-  const filteredOrders = orders
-    .filter((order) => {
+  // Bulk orders first, then custom, then regular (unchanged); within a type, earliest
+  // deadline first and undated cards last in their original order (KAN-1127 sort fix).
+  const filteredOrders = sortSectionRows(
+    orders.filter((order) => {
       return order.status_value.status_option.key == statusKey;
     })
-    .sort((a, b) => {
-      // Priority order: 1. Bulk orders, 2. Custom orders, 3. Regular orders
-      const aIsBulk = a.bulk_order != null;
-      const aIsCustom = a.custom != null;
-      const bIsBulk = b.bulk_order != null;
-      const bIsCustom = b.custom != null;
-
-      if (aIsBulk && !bIsBulk && !bIsCustom) return -1; // Bulk orders first
-      if (bIsBulk && !aIsBulk && !aIsCustom) return 1;
-
-      if (aIsCustom && !bIsBulk && !bIsCustom) return -1; // Custom orders second
-      if (bIsCustom && !aIsBulk && !aIsCustom) return 1;
-
-      return 0; // Keep original order for same types
-    });
+  );
 
   const isFullHeight = fullHeight ? "h-screen" : "";
 
@@ -477,7 +465,7 @@ export default function StatusSection({
                             </>
                           )}
                         </span>
-                        <DueBadge date={orderSummary.due} className="ml-1" />
+                        <DueBadge row={orderSummary.due} className="ml-1" />
                       </div>
                       <span className={`inline-flex items-center whitespace-nowrap rounded-full ${isTradeIn ? "bg-rose-300" : "bg-purple-300"} px-2.5 py-0.5 text-xs font-medium text-black`}>
                         {orderSummary.count}
@@ -546,7 +534,7 @@ export default function StatusSection({
                         </span>{" "}
                         &#x2022;{" "}
                         <span className="font-bold">ITAD</span>
-                        <DueBadge date={orderSummary.due} className="ml-1" />
+                        <DueBadge row={orderSummary.due} className="ml-1" />
                       </div>
                       <span className="inline-flex items-center whitespace-nowrap rounded-full bg-teal-300 px-2.5 py-0.5 text-xs font-medium text-black">
                         {orderSummary.count}
@@ -703,7 +691,7 @@ export default function StatusSection({
                           {statusKey === "OD" && <CarrierTags carriers={order.carriers} />}
                           &#x2022;{" "}
                           <span className="text-sm font-medium">{orderString}</span>
-                          <DueBadge date={order.due_date} className="ml-1" />
+                          <DueBadge row={order} className="ml-1" />
                           <br />
                         </div>
                         <span>

@@ -11,7 +11,7 @@ import { useInterval } from "usehooks-ts";
 import { DateTime } from "luxon";
 import { OrderAgePill } from "~/components/OrderAgePill";
 import { DueBadge } from "~/components/DueBadge";
-import { groupDueDate, shopToday, sortByDue } from "~/lib/due-date";
+import { groupDueDate, groupDueRow, shopToday, sortByDue } from "~/lib/due-date";
 import { shipCutoffCountdown } from "~/lib/ship-cutoff";
 
 export function links() {
@@ -690,7 +690,7 @@ export default function ListView() {
                                   <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${isTradeIn ? 'bg-rose-100 text-rose-800' : 'bg-purple-100 text-purple-800'}`}>
                                     B#{orderDetails.id}
                                   </span>
-                                  <DueBadge date={order.due_date} today={today} />
+                                  <DueBadge row={order} today={today} />
                                   {/* Order age — how long ago it actually came in. Separate from the
                                       days-in-status badge below, which resets on every status change. */}
                                   <OrderAgePill createdAt={order.created_at} />
@@ -756,7 +756,7 @@ export default function ListView() {
                                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${isTradeIn ? 'bg-rose-200 text-rose-800' : 'bg-purple-200 text-purple-800'}`}>
                                   {isTradeIn ? 'Trade-In' : 'Bulk'}
                                 </span>
-                                <DueBadge date={groupDueDate(group.orders)} today={today} />
+                                <DueBadge row={groupDueRow(group.orders)} today={today} />
                               </div>
                               <p className="text-xs text-gray-700 font-medium mb-0.5 truncate">{customerName}</p>
                               <div className="text-xs text-gray-600">
@@ -900,7 +900,7 @@ export default function ListView() {
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
                                     ITAD
                                   </span>
-                                  <DueBadge date={order.due_date} today={today} />
+                                  <DueBadge row={order} today={today} />
                                   {/* Order age — how long ago it actually came in. Separate from the
                                       days-in-status badge below, which resets on every status change. */}
                                   <OrderAgePill createdAt={order.created_at} />
@@ -939,7 +939,7 @@ export default function ListView() {
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-teal-200 text-teal-800">
                                   ITAD
                                 </span>
-                                <DueBadge date={groupDueDate(group.orders)} today={today} />
+                                <DueBadge row={groupDueRow(group.orders)} today={today} />
                               </div>
                               <p className="text-xs text-gray-700 font-medium mb-0.5 truncate">{lotLabel}</p>
                               <div className="text-xs text-gray-600">
